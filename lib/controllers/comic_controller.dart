@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -259,6 +260,53 @@ class ComicController extends GetxController {
       }
     } catch (e) {
       debugPrint("Error picking cover image: $e");
+    }
+  }
+
+  /// Export entire manga collection to a portable JSON string
+  String exportToJson() {
+    final payload = {
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'comics': comicList.map((c) => c.toJson()).toList(),
+    };
+    return const JsonEncoder.withIndent('  ').convert(payload);
+  }
+
+  /// Import comics from a JSON string (merges new IDs and updates existing ones).
+  /// Returns the number of valid comics imported, or -1 if JSON is invalid.
+  int importFromJson(String jsonStr) {
+    try {
+      final decoded = jsonDecode(jsonStr);
+      List<dynamic>? rawList;
+      if (decoded is Map && decoded['comics'] is List) {
+        rawList = decoded['comics'] as List<dynamic>;
+      } else if (decoded is List) {
+        rawList = decoded;
+      }
+      if (rawList == null) return -1;
+
+      int imported = 0;
+      for (final item in rawList) {
+        if (item is! Map) continue;
+        final comic = Comic.fromJson(Map<String, dynamic>.from(item));
+        final existingIdx = comicList.indexWhere((c) => c.id == comic.id);
+        if (existingIdx >= 0) {
+          comicList[existingIdx] = comic;
+        } else {
+          comicList.add(comic);
+        }
+        imported++;
+      }
+      if (imported > 0) {
+        _saveToDisk();
+        comicList.refresh();
+        recentlyOpened.refresh();
+      }
+      return imported;
+    } catch (e) {
+      debugPrint("Error importing JSON backup: $e");
+      return -1;
     }
   }
 }

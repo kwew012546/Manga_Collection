@@ -149,6 +149,21 @@ void main() {
       controller.searchQuery.value = 'one';
       expect(controller.filteredComics.map((c) => c.title), ['One Piece']);
     });
+
+    test('exports and imports collection JSON cleanly without data loss', () async {
+      final controller = Get.put(ComicController());
+      await controller.addComic('Chainsaw Man', 11, '', 'Part 1');
+      final exported = controller.exportToJson();
+
+      controller.comicList.clear();
+      expect(controller.comicList.length, 0);
+
+      expect(controller.importFromJson('not valid json'), -1);
+      final importedCount = controller.importFromJson(exported);
+      expect(importedCount, 1);
+      expect(controller.comicList.first.title, 'Chainsaw Man');
+      expect(controller.comicList.first.volumes.length, 11);
+    });
   });
 
   group('Widget Tests: Broken Images, Narrow Screen Overflow & Dialogs', () {

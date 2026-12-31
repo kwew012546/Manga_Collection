@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../controllers/comic_controller.dart';
 import '../../models/comic_model.dart';
+import '../../theme/app_theme.dart';
 
 int parseVolumes(String input) {
   final nums = RegExp(r'\d+')
@@ -31,10 +32,10 @@ void showAddComicSheet(BuildContext context) {
   Get.bottomSheet(
     isScrollControlled: true,
     Material(
-      color: const Color(0xFF1A1A1A),
+      color: AppColors.surface,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+        padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 24),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,9 +43,14 @@ void showAddComicSheet(BuildContext context) {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey[800], borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              const Text(
+                "เพิ่มมังงะเข้าคลัง",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 16),
               GestureDetector(
                 onTap: () async {
                   try {
@@ -55,40 +61,50 @@ void showAddComicSheet(BuildContext context) {
                   }
                 },
                 child: Obx(() => Container(
-                      height: 140,
-                      width: 100,
+                      height: 144,
+                      width: 102,
                       decoration: BoxDecoration(
-                        color: Colors.black,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey[900]!),
+                        color: AppColors.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.imageOutline),
                       ),
                       child: path.value.isEmpty
-                          ? const Icon(Icons.add_a_photo, color: Colors.grey)
+                          ? const Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.add_a_photo_outlined, color: AppColors.textSecondary, size: 26),
+                                SizedBox(height: 6),
+                                Text("เพิ่มปก", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                              ],
+                            )
                           : ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(13),
                               child: Image.file(
                                 File(path.value),
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Icon(
+                                errorBuilder: (context, error, stackTrace) => const Icon(
                                   Icons.broken_image,
-                                  color: Colors.grey[700],
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                             ),
                     )),
               ),
+              const SizedBox(height: 18),
               TextField(onChanged: (v) => name = v, decoration: const InputDecoration(labelText: "ชื่อเรื่อง")),
+              const SizedBox(height: 12),
               TextField(
                 onChanged: (v) => volInput = v,
                 decoration: const InputDecoration(labelText: "จำนวนเล่ม", hintText: "เช่น '50' หรือ '1-50'"),
               ),
+              const SizedBox(height: 12),
               TextField(onChanged: (v) => note = v, decoration: const InputDecoration(labelText: "หมายเหตุ"), maxLines: 2),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
               Obx(() => ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      disabledBackgroundColor: Colors.grey[850],
-                      minimumSize: const Size(double.infinity, 55),
+                      backgroundColor: AppColors.accent,
+                      disabledBackgroundColor: AppColors.surfaceElevated,
+                      minimumSize: const Size(double.infinity, 54),
                     ),
                     onPressed: isSubmitting.value
                         ? null
