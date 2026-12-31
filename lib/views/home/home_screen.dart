@@ -6,6 +6,7 @@ import '../detail/detail_screen.dart';
 import '../widgets/add_comic_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
+  HomeScreen({super.key});
   final controller = Get.find<ComicController>();
 
   @override
@@ -153,16 +154,20 @@ class HomeScreen extends StatelessWidget {
             children: [
               Icon(Icons.pie_chart_outline, color: Colors.red, size: 20),
               SizedBox(width: 8),
-              Text(
-                "COLLECTION STATS",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  letterSpacing: 1.1,
+              Expanded(
+                child: Text(
+                  "COLLECTION STATS",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    letterSpacing: 1.1,
+                  ),
                 ),
               ),
-              Spacer(),
+              SizedBox(width: 8),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -181,9 +186,9 @@ class HomeScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatItem("มังงะทั้งหมด", "$totalComics", "เรื่อง"),
+              Expanded(child: _buildStatItem("มังงะทั้งหมด", "$totalComics", "เรื่อง")),
               Container(width: 1, height: 32, color: Colors.grey[800]),
-              _buildStatItem("สะสมแล้ว", "$totalOwned / $totalVols", "เล่ม"),
+              Expanded(child: _buildStatItem("สะสมแล้ว", "$totalOwned / $totalVols", "เล่ม")),
             ],
           ),
           SizedBox(height: 14),
@@ -206,15 +211,18 @@ class HomeScreen extends StatelessWidget {
       children: [
         Text(label, style: TextStyle(color: Colors.grey[400], fontSize: 12)),
         SizedBox(height: 4),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-            SizedBox(width: 4),
-            Text(unit, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+              SizedBox(width: 4),
+              Text(unit, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+            ],
+          ),
         ),
       ],
     );

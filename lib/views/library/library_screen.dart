@@ -8,6 +8,7 @@ import '../widgets/add_comic_sheet.dart';
 import '../widgets/comic_dialogs.dart';
 
 class LibraryScreen extends StatelessWidget {
+  LibraryScreen({super.key});
   final controller = Get.find<ComicController>();
 
   void _showQuickActionSheet(BuildContext context, Comic comic) {
@@ -151,7 +152,14 @@ class LibraryScreen extends StatelessWidget {
                       children: [
                         Icon(Icons.library_books, size: 64, color: Colors.grey[800]),
                         SizedBox(height: 10),
-                        Text(controller.searchQuery.isEmpty ? "ยังไม่มีหนังสือในคลัง" : "ไม่พบรายการที่ค้นหา", style: TextStyle(color: Colors.grey)),
+                        Text(
+                          controller.comicList.isEmpty
+                              ? "ยังไม่มีหนังสือในคลัง"
+                              : controller.searchQuery.value.trim().isNotEmpty
+                                  ? "ไม่พบรายการที่ค้นหา"
+                                  : "ไม่พบรายการในหมวดหมู่นี้",
+                          style: TextStyle(color: Colors.grey),
+                        ),
                       ],
                     ),
                   )

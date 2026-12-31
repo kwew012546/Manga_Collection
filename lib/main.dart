@@ -13,6 +13,7 @@ void main() async {
 }
 
 class MangaPlusApp extends StatelessWidget {
+  const MangaPlusApp({super.key});
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
@@ -27,6 +28,7 @@ class MangaPlusApp extends StatelessWidget {
 }
 
 class MainNavigation extends StatelessWidget {
+  MainNavigation({super.key});
   final List<Widget> pages = [HomeScreen(), LibraryScreen()];
   final currentIndex = 0.obs;
 
@@ -73,3 +75,4 @@ class MainNavigation extends StatelessWidget {
     });
   }
 }
+

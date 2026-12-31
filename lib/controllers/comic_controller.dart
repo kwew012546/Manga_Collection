@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,42 +7,59 @@ import 'package:path_provider/path_provider.dart';
 import 'package:manga_library/models/comic_model.dart';
 
 class ComicController extends GetxController {
+  static const int maxVolumes = Comic.maxVolumes;
+
   var comicList = <Comic>[].obs;
   var recentlyOpened = <Comic>[].obs;
-  final box = GetStorage();
+  final GetStorage box;
 
   // Search & Filter State
   var searchQuery = "".obs;
   var filterIndex = 0.obs; // 0: ทั้งหมด, 1: สะสมไม่ครบ, 2: สะสมครบแล้ว
 
+  int _idSequence = 0;
+
+  ComicController({GetStorage? storage}) : box = storage ?? GetStorage();
+
   @override
   void onInit() {
     super.onInit();
-    
-    // Safety Try-Catch for reading comics list
+
+    // Per-item safe loading so 1 corrupted entry never wipes the entire library
     try {
-      List? storedComics = box.read<List>('comics');
+      final storedComics = box.read<List>('comics');
       if (storedComics != null) {
-        comicList.assignAll(storedComics.map((e) => Comic.fromJson(e)).toList());
+        final loaded = <Comic>[];
+        for (final entry in storedComics) {
+          try {
+            if (entry is Map) {
+              loaded.add(Comic.fromJson(Map<String, dynamic>.from(entry)));
+            }
+          } catch (e) {
+            debugPrint("Skipping malformed comic entry: $e");
+          }
+        }
+        comicList.assignAll(loaded);
       }
     } catch (e) {
-      print("Error loading stored comics list: $e");
-      // If data is corrupted, clear it to prevent continuous crashes
-      box.remove('comics');
+      debugPrint("Error loading stored comics list: $e");
     }
 
-    // Safety Try-Catch for reading recently opened IDs
+    // Safe loading for recently opened IDs
     try {
-      List? storedRecentIds = box.read<List>('recent_ids');
+      final storedRecentIds = box.read<List>('recent_ids');
       if (storedRecentIds != null) {
-        for (var id in storedRecentIds) {
-          var found = comicList.firstWhereOrNull((c) => c.id == id);
-          if (found != null) recentlyOpened.add(found);
+        for (final rawId in storedRecentIds) {
+          final id = rawId?.toString();
+          if (id == null) continue;
+          final found = comicList.firstWhereOrNull((c) => c.id == id);
+          if (found != null && !recentlyOpened.any((c) => c.id == found.id)) {
+            recentlyOpened.add(found);
+          }
         }
       }
     } catch (e) {
-      print("Error loading stored recent list: $e");
-      box.remove('recent_ids');
+      debugPrint("Error loading stored recent list: $e");
     }
 
     ever(comicList, (_) => _saveToDisk());
@@ -52,7 +70,7 @@ class ComicController extends GetxController {
     try {
       box.write('comics', comicList.map((e) => e.toJson()).toList());
     } catch (e) {
-      print("Error saving comics list to disk: $e");
+      debugPrint("Error saving comics list to disk: $e");
     }
   }
 
@@ -60,7 +78,7 @@ class ComicController extends GetxController {
     try {
       box.write('recent_ids', recentlyOpened.map((e) => e.id).toList());
     } catch (e) {
-      print("Error saving recent IDs to disk: $e");
+      debugPrint("Error saving recent IDs to disk: $e");
     }
   }
 
@@ -89,7 +107,7 @@ class ComicController extends GetxController {
 
   // Copy cover image permanently to app documents directory
   Future<String> _saveImagePermanently(String tempPath, String comicId) async {
-    if (tempPath.isEmpty) return "";
+    if (tempPath.isEmpty || kIsWeb) return tempPath;
     try {
       final appDir = await getApplicationDocumentsDirectory();
       final fileExt = tempPath.contains('.') ? tempPath.split('.').last : 'jpg';
@@ -97,13 +115,38 @@ class ComicController extends GetxController {
       await File(tempPath).copy(permanentFile.path);
       return permanentFile.path;
     } catch (e) {
-      print("Error saving permanent image: $e");
+      debugPrint("Error saving permanent image: $e");
       return tempPath; // fallback to original path if copy fails
     }
   }
 
+  // Clean up old cover file only if it is managed inside our app documents directory
+  Future<void> _deleteManagedImageIfExists(String path) async {
+    if (path.isEmpty || kIsWeb) return;
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final normalizedAppDir = appDir.path.replaceAll('\\', '/');
+      final normalizedPath = path.replaceAll('\\', '/');
+      final fileName = normalizedPath.split('/').last;
+      if (normalizedPath.startsWith(normalizedAppDir) && fileName.startsWith('cover_')) {
+        final file = File(path);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      }
+    } catch (e) {
+      debugPrint("Error cleaning up old cover image: $e");
+    }
+  }
+
   Future<void> addComic(String title, int volCount, String imagePath, String note) async {
-    final id = DateTime.now().millisecondsSinceEpoch.toString();
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) return;
+
+    final safeVolCount = volCount.clamp(1, maxVolumes);
+    _idSequence++;
+    final id = '${DateTime.now().microsecondsSinceEpoch}_$_idSequence';
+
     String permanentPath = imagePath;
     if (imagePath.isNotEmpty) {
       permanentPath = await _saveImagePermanently(imagePath, id);
@@ -111,16 +154,23 @@ class ComicController extends GetxController {
 
     comicList.add(Comic.create(
       id: id,
-      title: title,
-      totalVol: volCount,
+      title: trimmedTitle,
+      totalVol: safeVolCount,
       coverPath: permanentPath,
-      note: note,
+      note: note.trim(),
     ));
   }
 
   void deleteComic(String id) {
+    final existing = comicList.firstWhereOrNull((c) => c.id == id);
+    final oldCoverPath = existing?.coverPath ?? '';
+
     comicList.removeWhere((c) => c.id == id);
     recentlyOpened.removeWhere((c) => c.id == id);
+
+    if (oldCoverPath.isNotEmpty) {
+      _deleteManagedImageIfExists(oldCoverPath);
+    }
   }
 
   void addToRecent(Comic comic) {
@@ -131,6 +181,7 @@ class ComicController extends GetxController {
   }
 
   void addVolume(Comic comic) {
+    if (comic.volumes.length >= maxVolumes) return;
     comic.volumes.add(Volume(number: comic.volumes.length + 1, isOwned: true));
     _saveToDisk();
     comicList.refresh();
@@ -148,7 +199,7 @@ class ComicController extends GetxController {
 
   // Unified Total Volumes Setter (Add or Remove arbitrary volume count)
   void setTotalVolumes(Comic comic, int targetCount) {
-    if (targetCount <= 0 || targetCount == comic.volumes.length) return;
+    if (targetCount <= 0 || targetCount > maxVolumes || targetCount == comic.volumes.length) return;
 
     if (targetCount > comic.volumes.length) {
       int currentLength = comic.volumes.length;
@@ -183,8 +234,10 @@ class ComicController extends GetxController {
   }
 
   void updateComicDetails(Comic comic, String title, String note) {
-    comic.title = title;
-    comic.note = note;
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) return;
+    comic.title = trimmedTitle;
+    comic.note = note.trim();
     _saveToDisk();
     comicList.refresh();
     recentlyOpened.refresh();
@@ -194,14 +247,18 @@ class ComicController extends GetxController {
     try {
       final img = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (img != null) {
+        final oldCoverPath = comic.coverPath;
         final permanentPath = await _saveImagePermanently(img.path, comic.id);
         comic.coverPath = permanentPath;
         _saveToDisk();
         comicList.refresh();
         recentlyOpened.refresh();
+        if (oldCoverPath.isNotEmpty && oldCoverPath != permanentPath) {
+          _deleteManagedImageIfExists(oldCoverPath);
+        }
       }
     } catch (e) {
-      print("Error picking cover image: $e");
+      debugPrint("Error picking cover image: $e");
     }
   }
 }

@@ -13,7 +13,7 @@ void main() {
       await GetStorage().erase();
     });
 
-    testWidgets('Full workflow: Long Press Quick Action, Unified Volume Control, Bulk Actions', (tester) async {
+    testWidgets('Full workflow: Long Press Quick Action, Unified Volume Control, Bulk Actions, Filter Empty State', (tester) async {
       // 1. Start the app
       app.main();
       await tester.pumpAndSettle();
@@ -54,19 +54,45 @@ void main() {
       expect(find.text('One Piece'), findsOneWidget);
       expect(find.text('Naruto'), findsOneWidget);
 
+      // Verify Filter "สะสมไม่ครบ" shows category empty state (not "ยังไม่มีหนังสือในคลัง")
+      await tester.tap(find.text('สะสมไม่ครบ'));
+      await tester.pumpAndSettle();
+      expect(find.text('ไม่พบรายการในหมวดหมู่นี้'), findsOneWidget);
+      await tester.tap(find.text('ทั้งหมด'));
+      await tester.pumpAndSettle();
+
       // 6. Navigate to Naruto details via Single Tap
       await tester.tap(find.text('Naruto'));
       await tester.pumpAndSettle();
 
       // Verify initial volume count is 3
-      expect(find.text('3'), findsWidgets);
       expect(find.text('สะสมแล้ว 3 จาก 3 เล่ม'), findsOneWidget);
 
       // Test [+] button (increment by 1 -> 4 volumes)
-      final plusButton = find.byTooltip('เพิ่ม 1 เล่ม');
-      await tester.tap(plusButton);
+      await tester.tap(find.byTooltip('เพิ่ม 1 เล่ม'));
       await tester.pumpAndSettle();
       expect(find.text('สะสมแล้ว 4 จาก 4 เล่ม'), findsOneWidget);
+
+      // Test Set Total Volumes Dialog bounds & updates (4 -> 6)
+      await tester.tap(find.text('เล่ม'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '1500');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('สูงสุดไม่เกิน 1000 เล่ม'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '6');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('บันทึก'));
+      await tester.pumpAndSettle();
+      expect(find.text('สะสมแล้ว 6 จาก 6 เล่ม'), findsOneWidget);
+
+      // Test Bulk Actions ("ยกเลิกทั้งหมด" & "เลือกทั้งหมด")
+      await tester.tap(find.text('ยกเลิกทั้งหมด'));
+      await tester.pumpAndSettle();
+      expect(find.text('สะสมแล้ว 0 จาก 6 เล่ม'), findsOneWidget);
+
+      await tester.tap(find.text('เลือกทั้งหมด'));
+      await tester.pumpAndSettle();
+      expect(find.text('สะสมแล้ว 6 จาก 6 เล่ม'), findsOneWidget);
 
       // Go back to Library
       await tester.tap(find.byType(BackButton));
