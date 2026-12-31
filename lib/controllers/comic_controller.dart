@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +18,9 @@ class ComicController extends GetxController {
   // Search & Filter State
   var searchQuery = "".obs;
   var filterIndex = 0.obs; // 0: ทั้งหมด, 1: สะสมไม่ครบ, 2: สะสมครบแล้ว
+
+  // Theme Mode (false = Warm Washi Paper Light, true = Deep Sumi Dark Ink)
+  var isDarkMode = false.obs;
 
   int _idSequence = 0;
 
@@ -63,8 +67,50 @@ class ComicController extends GetxController {
       debugPrint("Error loading stored recent list: $e");
     }
 
+    // Load theme preference safely
+    try {
+      final savedDark = box.read<bool>('is_dark_mode');
+      if (savedDark != null) isDarkMode.value = savedDark;
+    } catch (e) {
+      debugPrint("Error loading theme mode: $e");
+    }
+
     ever(comicList, (_) => _saveToDisk());
     ever(recentlyOpened, (_) => _saveRecentToDisk());
+  }
+
+  void toggleTheme() {
+    isDarkMode.value = !isDarkMode.value;
+    try {
+      box.write('is_dark_mode', isDarkMode.value);
+    } catch (e) {
+      debugPrint("Error saving theme mode: $e");
+    }
+    Get.changeThemeMode(isDarkMode.value ? ThemeMode.dark : ThemeMode.light);
+  }
+
+  /// Incomplete comics sorted by fewest missing volumes first (great for WANTED card)
+  List<Comic> get incompleteComics {
+    final list = comicList.where((c) => c.volumes.any((v) => !v.isOwned)).toList();
+    list.sort((a, b) {
+      final missA = a.volumes.where((v) => !v.isOwned).length;
+      final missB = b.volumes.where((v) => !v.isOwned).length;
+      return missA.compareTo(missB);
+    });
+    return list;
+  }
+
+  /// Build clean formatted text of all missing volumes for 1-tap bookstore wishlist copy
+  String buildMissingWishlistText() {
+    final incomplete = incompleteComics;
+    if (incomplete.isEmpty) return '';
+    final buffer = StringBuffer('📋 รายการมังงะที่ยังขาด (KOMA)\n');
+    for (final comic in incomplete) {
+      final missingNums = comic.volumes.where((v) => !v.isOwned).map((v) => v.number).toList();
+      if (missingNums.isEmpty) continue;
+      buffer.writeln('• ${comic.title}: เล่ม ${missingNums.join(', ')}');
+    }
+    return buffer.toString().trim();
   }
 
   void _saveToDisk() {

@@ -18,22 +18,27 @@ class MangaPlusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      home: MainNavigation(),
-    );
+    final controller = Get.find<ComicController>();
+    return Obx(() => GetMaterialApp(
+          title: 'KOMA',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: controller.isDarkMode.value ? ThemeMode.dark : ThemeMode.light,
+          home: MainNavigation(),
+        ));
   }
 }
 
 class MainNavigation extends StatelessWidget {
   MainNavigation({super.key});
 
-  final List<Widget> pages = [HomeScreen(), LibraryScreen()];
+  final List<Widget> pages = [HomeScreen(), const LibraryScreen()];
   final currentIndex = 0.obs;
 
   @override
   Widget build(BuildContext context) {
+    final p = MangaPrintPalette.of(context);
     return Obx(() {
       final isWide = MediaQuery.of(context).size.width >= 600;
       return Scaffold(
@@ -43,12 +48,12 @@ class MainNavigation extends StatelessWidget {
               NavigationRail(
                 selectedIndex: currentIndex.value,
                 onDestinationSelected: (index) => currentIndex.value = index,
-                backgroundColor: AppColors.surface,
-                indicatorColor: AppColors.accent.withValues(alpha: 0.18),
-                selectedIconTheme: const IconThemeData(color: AppColors.accent),
-                selectedLabelTextStyle: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700),
-                unselectedIconTheme: const IconThemeData(color: AppColors.textSecondary),
-                unselectedLabelTextStyle: const TextStyle(color: AppColors.textSecondary),
+                backgroundColor: p.surface,
+                indicatorColor: p.accent.withValues(alpha: p.isDark ? 0.22 : 0.14),
+                selectedIconTheme: IconThemeData(color: p.accent),
+                selectedLabelTextStyle: TextStyle(color: p.accent, fontWeight: FontWeight.w800),
+                unselectedIconTheme: IconThemeData(color: p.muted),
+                unselectedLabelTextStyle: TextStyle(color: p.muted, fontWeight: FontWeight.w600),
                 labelType: NavigationRailLabelType.all,
                 destinations: const [
                   NavigationRailDestination(
@@ -63,7 +68,7 @@ class MainNavigation extends StatelessWidget {
                   ),
                 ],
               ),
-              const VerticalDivider(thickness: 1, width: 1, color: AppColors.border),
+              VerticalDivider(thickness: 1.5, width: 1.5, color: p.border),
             ],
             Expanded(child: pages[currentIndex.value]),
           ],
@@ -71,8 +76,8 @@ class MainNavigation extends StatelessWidget {
         bottomNavigationBar: isWide
             ? null
             : Container(
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.border)),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: p.border, width: 1.5)),
                 ),
                 child: NavigationBar(
                   height: 68,

@@ -32,11 +32,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   void _showQuickActionSheet(BuildContext context, Comic comic) {
+    final p = MangaPrintPalette.of(context);
     final ownedCount = comic.volumes.where((v) => v.isOwned).length;
 
     Get.bottomSheet(
       Material(
-        color: AppColors.surface,
+        color: p.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
@@ -46,26 +47,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: p.muted.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(height: 18),
-
-              // Header with thumbnail and info
               Row(
                 children: [
                   Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.imageOutline),
+                      border: Border.all(color: p.border, width: 1.5),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(8.5),
                       child: comic.coverPath.isEmpty
                           ? Container(
                               width: 48,
                               height: 68,
-                              color: AppColors.surfaceElevated,
-                              child: const Icon(Icons.menu_book_rounded, color: AppColors.textMuted),
+                              color: p.surface2,
+                              child: Icon(Icons.menu_book_rounded, color: p.muted),
                             )
                           : Image.file(
                               File(comic.coverPath),
@@ -75,8 +74,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               errorBuilder: (context, error, stackTrace) => Container(
                                 width: 48,
                                 height: 68,
-                                color: AppColors.surfaceElevated,
-                                child: const Icon(Icons.broken_image, color: AppColors.textMuted, size: 20),
+                                color: p.surface2,
+                                child: Icon(Icons.broken_image, color: p.muted, size: 20),
                               ),
                             ),
                     ),
@@ -88,25 +87,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       children: [
                         Text(
                           comic.title,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           "สะสมแล้ว $ownedCount จาก ${comic.volumes.length} เล่ม",
-                          style: const TextStyle(
-                            color: AppColors.accent,
+                          style: TextStyle(
+                            color: p.accent,
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (comic.note.isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             comic.note,
-                            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                            style: TextStyle(color: p.muted, fontSize: 12),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -117,16 +116,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Divider(color: AppColors.border, height: 1),
+              Divider(color: p.border.withValues(alpha: 0.2), height: 1),
               const SizedBox(height: 8),
-
-              // Action Tiles
               ListTile(
-                leading: const Icon(Icons.edit_outlined, color: AppColors.textPrimary),
-                title: const Text(
-                  "แก้ไขรายละเอียด",
-                  style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-                ),
+                leading: Icon(Icons.edit_outlined, color: p.text),
+                title: Text("แก้ไขรายละเอียด", style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onTap: () {
                   Get.back();
@@ -134,11 +128,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.accent),
-                title: const Text(
-                  "ลบเรื่องนี้ออกจากคลัง",
-                  style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700),
-                ),
+                leading: Icon(Icons.delete_outline, color: p.accent),
+                title: Text("ลบเรื่องนี้ออกจากคลัง", style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onTap: () {
                   Get.back();
@@ -154,32 +145,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = MangaPrintPalette.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              width: 4,
-              height: 20,
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                "MY COLLECTION",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  fontSize: 18,
-                ),
-              ),
-            ),
-          ],
+        title: Text(
+          "MY COLLECTION",
+          style: TextStyle(color: p.text, fontWeight: FontWeight.w900, letterSpacing: 0.8, fontSize: 19),
         ),
         actions: [
           Obx(() => Padding(
@@ -187,18 +159,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
-                    ),
+                    decoration: p.cardDecoration(radius: 10, withShadow: false),
                     child: Text(
                       "${controller.comicList.length} เรื่อง",
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: p.text,
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -208,27 +176,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showAddComicSheet(context),
-        backgroundColor: AppColors.accent,
+        backgroundColor: p.accent,
         foregroundColor: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: const Icon(Icons.add, size: 26),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.border, width: 1.5),
+        ),
+        child: const Icon(Icons.add_rounded, size: 28),
       ),
       body: Column(
         children: [
           // Search Field
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Obx(() => TextField(
                   controller: _searchController,
                   onChanged: (value) => controller.searchQuery.value = value,
-                  style: const TextStyle(color: AppColors.textPrimary),
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
                     hintText: "ค้นหาชื่อเรื่อง...",
-                    prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted),
+                    prefixIcon: Icon(Icons.search_rounded, color: p.muted),
                     suffixIcon: controller.searchQuery.value.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
+                            icon: Icon(Icons.close_rounded, size: 18, color: p.muted),
                             onPressed: () {
                               _searchController.clear();
                               controller.searchQuery.value = "";
@@ -246,16 +217,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
                 child: Row(
                   children: [
-                    _buildFilterChip("ทั้งหมด", 0),
+                    _buildFilterChip(p, "ทั้งหมด", 0),
                     const SizedBox(width: 8),
-                    _buildFilterChip("สะสมไม่ครบ", 1),
+                    _buildFilterChip(p, "สะสมไม่ครบ", 1),
                     const SizedBox(width: 8),
-                    _buildFilterChip("สะสมครบแล้ว", 2),
+                    _buildFilterChip(p, "สะสมครบแล้ว", 2),
                   ],
                 ),
               )),
 
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
 
           // Library Grid
           Expanded(
@@ -263,32 +234,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.border),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 28),
+                        decoration: p.cardDecoration(radius: 18),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.library_books_outlined, size: 40, color: p.muted),
+                            const SizedBox(height: 12),
+                            Text(
+                              controller.comicList.isEmpty
+                                  ? "ยังไม่มีหนังสือในคลัง"
+                                  : controller.searchQuery.value.trim().isNotEmpty
+                                      ? "ไม่พบรายการที่ค้นหา"
+                                      : "ไม่พบรายการในหมวดหมู่นี้",
+                              style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 15),
                             ),
-                            child: const Icon(Icons.library_books_outlined, size: 36, color: AppColors.textMuted),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            controller.comicList.isEmpty
-                                ? "ยังไม่มีหนังสือในคลัง"
-                                : controller.searchQuery.value.trim().isNotEmpty
-                                    ? "ไม่พบรายการที่ค้นหา"
-                                    : "ไม่พบรายการในหมวดหมู่นี้",
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   )
@@ -296,10 +259,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1200),
                       child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 185,
-                          childAspectRatio: 0.62,
+                          childAspectRatio: 0.60,
                           crossAxisSpacing: 14,
                           mainAxisSpacing: 16,
                         ),
@@ -308,6 +271,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           final comic = controller.filteredComics[index];
                           final total = comic.volumes.length;
                           final owned = comic.volumes.where((v) => v.isOwned).length;
+                          final missing = total - owned;
                           final progress = total == 0 ? 0.0 : owned / total;
                           final isComplete = total > 0 && owned == total;
 
@@ -322,13 +286,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               children: [
                                 Expanded(
                                   child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(color: AppColors.imageOutline),
-                                      color: AppColors.surface,
-                                    ),
+                                    decoration: p.cardDecoration(radius: 12),
                                     child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(13),
+                                      borderRadius: BorderRadius.circular(10.5),
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
@@ -336,8 +296,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                             tag: 'cover_${comic.id}',
                                             child: comic.coverPath.isEmpty
                                                 ? Container(
-                                                    color: AppColors.surfaceElevated,
-                                                    child: const Icon(Icons.menu_book_rounded, color: AppColors.textMuted, size: 36),
+                                                    color: p.surface2,
+                                                    child: Icon(Icons.menu_book_rounded, color: p.muted, size: 34),
                                                   )
                                                 : Image.file(
                                                     File(comic.coverPath),
@@ -345,67 +305,42 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                                     width: double.infinity,
                                                     height: double.infinity,
                                                     errorBuilder: (context, error, stackTrace) => Container(
-                                                      color: AppColors.surfaceElevated,
-                                                      child: const Icon(Icons.broken_image, color: AppColors.textMuted, size: 34),
+                                                      color: p.surface2,
+                                                      child: Icon(Icons.broken_image, color: p.muted, size: 32),
                                                     ),
                                                   ),
                                           ),
-
-                                          // Subtle bottom scrim for crisp progress bar readability
                                           Positioned(
-                                            left: 0,
-                                            right: 0,
-                                            bottom: 0,
-                                            height: 36,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-
-                                          // Top-right status pill badge
-                                          Positioned(
-                                            top: 8,
-                                            right: 8,
+                                            top: 7,
+                                            right: 7,
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                               decoration: BoxDecoration(
-                                                color: isComplete
-                                                    ? AppColors.success.withValues(alpha: 0.9)
-                                                    : Colors.black.withValues(alpha: 0.72),
-                                                borderRadius: BorderRadius.circular(8),
-                                                border: Border.all(
-                                                  color: Colors.white.withValues(alpha: isComplete ? 0.2 : 0.14),
-                                                ),
+                                                color: isComplete ? p.success : Colors.black.withValues(alpha: 0.78),
+                                                borderRadius: BorderRadius.circular(7),
+                                                border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                                               ),
                                               child: Text(
-                                                isComplete ? "ครบ" : "$owned/$total",
+                                                isComplete ? "ครบ!" : "ขาด $missing",
                                                 style: const TextStyle(
                                                   color: Colors.white,
-                                                  fontSize: 10.5,
+                                                  fontSize: 10,
                                                   fontWeight: FontWeight.w800,
                                                   fontFeatures: [FontFeature.tabularFigures()],
                                                 ),
                                               ),
                                             ),
                                           ),
-
-                                          // Bottom thin progress bar
                                           Positioned(
                                             left: 0,
                                             right: 0,
                                             bottom: 0,
                                             child: LinearProgressIndicator(
                                               value: progress,
-                                              minHeight: 3,
-                                              backgroundColor: Colors.white.withValues(alpha: 0.16),
+                                              minHeight: 4,
+                                              backgroundColor: Colors.black.withValues(alpha: 0.35),
                                               valueColor: AlwaysStoppedAnimation<Color>(
-                                                isComplete ? AppColors.success : AppColors.accent,
+                                                isComplete ? p.success : p.accent,
                                               ),
                                             ),
                                           ),
@@ -420,10 +355,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     comic.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: p.text,
                                     ),
                                   ),
                                 ),
@@ -433,10 +368,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                     "$owned / $total เล่ม",
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
-                                      color: AppColors.textMuted,
-                                      fontFeatures: [FontFeature.tabularFigures()],
+                                      color: p.muted,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                     ),
                                   ),
                                 ),
@@ -453,7 +389,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, int index) {
+  Widget _buildFilterChip(MangaPrintPalette p, String label, int index) {
     final isSelected = controller.filterIndex.value == index;
     return ChoiceChip(
       label: Text(label),
@@ -461,14 +397,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       onSelected: (val) {
         if (val) controller.filterIndex.value = index;
       },
-      selectedColor: AppColors.accent,
-      backgroundColor: AppColors.surface,
-      side: BorderSide(color: isSelected ? AppColors.accent : AppColors.border),
+      selectedColor: p.accent,
+      backgroundColor: p.surface,
+      side: BorderSide(color: p.border, width: 1.5),
       showCheckmark: false,
       labelStyle: TextStyle(
-        color: isSelected ? Colors.white : AppColors.textSecondary,
-        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-        fontSize: 13,
+        color: isSelected ? Colors.white : p.text,
+        fontWeight: FontWeight.w800,
+        fontSize: 12.5,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );

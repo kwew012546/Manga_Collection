@@ -14,39 +14,43 @@ void confirmDeleteComicDialog(
   ComicController controller, {
   VoidCallback? onDeleted,
 }) {
+  final p = MangaPrintPalette.of(context);
   Get.dialog(
     AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: p.border, width: 1.5),
       ),
-      title: const Text(
+      title: Text(
         "ยืนยันการลบ",
-        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+        style: TextStyle(fontWeight: FontWeight.w900, color: p.text),
       ),
       content: Text(
         "คุณแน่ใจหรือไม่ว่าต้องการลบ \"${comic.title}\" ออกจากคลังหนังสือ?",
-        style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+        style: TextStyle(color: p.muted, height: 1.4),
       ),
       actions: [
         TextButton(
           onPressed: () => Get.back(),
-          child: const Text("ยกเลิก", style: TextStyle(color: AppColors.textSecondary)),
+          child: Text("ยกเลิก", style: TextStyle(color: p.muted, fontWeight: FontWeight.w700)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.accent,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            backgroundColor: p.accent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: p.border, width: 1.5),
+            ),
           ),
           onPressed: () {
-            Get.back(); // close dialog
+            Get.back();
             controller.deleteComic(comic.id);
             if (onDeleted != null) {
               onDeleted();
             }
           },
-          child: const Text("ลบรายการ", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          child: const Text("ลบรายการ", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
         ),
       ],
     ),
@@ -59,12 +63,13 @@ void showEditComicDetailsSheet(
   Comic comic,
   ComicController controller,
 ) {
+  final p = MangaPrintPalette.of(context);
   String newTitle = comic.title;
   String newNote = comic.note;
 
   Get.bottomSheet(
     Material(
-      color: AppColors.surface,
+      color: p.surface,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 24),
@@ -77,13 +82,13 @@ void showEditComicDetailsSheet(
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: p.muted.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 "แก้ไขรายละเอียด",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: p.text),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -101,7 +106,7 @@ void showEditComicDetailsSheet(
               const SizedBox(height: 24),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.accent,
+                  backgroundColor: p.accent,
                   minimumSize: const Size(double.infinity, 52),
                 ),
                 onPressed: () {
@@ -110,7 +115,7 @@ void showEditComicDetailsSheet(
                     Get.back();
                   }
                 },
-                child: const Text("บันทึกการแก้ไข", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                child: const Text("บันทึกการแก้ไข", style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
               ),
             ],
           ),
@@ -155,7 +160,7 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
       final bytes = Uint8List.fromList(utf8.encode(jsonText));
       final savedUri = await FilePicker.saveFile(
         dialogTitle: 'บันทึกไฟล์สำรองข้อมูลมังงะ',
-        fileName: 'manga_collection_backup.json',
+        fileName: 'koma_manga_backup.json',
         bytes: bytes,
         mimeType: 'application/json',
       );
@@ -220,7 +225,7 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
     setState(() {
       _copied = true;
       _isError = false;
-      _statusMessage = "คัดลอกข้อมูล ${widget.controller.totalComics} เรื่องแล้ว (หมายเหตุ: ข้อมูลขนาดใหญ่แนะนำให้บันทึกเป็นไฟล์ .json)";
+      _statusMessage = "คัดลอกข้อมูล ${widget.controller.totalComics} เรื่องแล้ว (ข้อมูลขนาดใหญ่แนะนำบันทึกเป็นไฟล์ .json)";
     });
   }
 
@@ -241,27 +246,28 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
         _importController.clear();
       } else {
         _isError = true;
-        _statusMessage = "ข้อความ JSON ไม่สมบูรณ์ (มือถือมักตัดข้อความที่ยาวเกิน 5,000 ตัวอักษร) แนะนำใช้ปุ่ม \"เลือกไฟล์ .json เพื่อกู้คืน\" ด้านบนครับ";
+        _statusMessage = "ข้อความ JSON ไม่สมบูรณ์ แนะนำใช้ปุ่ม \"เลือกไฟล์ .json เพื่อกู้คืน\" ด้านบนครับ";
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = MangaPrintPalette.of(context);
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: p.border, width: 1.5),
       ),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.backup_outlined, color: AppColors.accent, size: 22),
-          SizedBox(width: 10),
+          Icon(Icons.backup_outlined, color: p.accent, size: 22),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               "สำรอง / กู้คืนข้อมูล",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: p.text),
             ),
           ),
         ],
@@ -276,55 +282,55 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: (_isError ? AppColors.accent : AppColors.success).withValues(alpha: 0.14),
+                  color: (_isError ? p.accent : p.success).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: (_isError ? AppColors.accent : AppColors.success).withValues(alpha: 0.35),
+                    color: (_isError ? p.accent : p.success).withValues(alpha: 0.4),
                   ),
                 ),
                 child: Text(
                   _statusMessage,
                   style: TextStyle(
-                    color: _isError ? AppColors.accent : AppColors.success,
+                    color: _isError ? p.accent : p.success,
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     height: 1.35,
                   ),
                 ),
               ),
               const SizedBox(height: 14),
             ],
-            const Text(
+            Text(
               "นำเข้าหรือส่งออกคลังมังงะเป็นไฟล์ .json รองรับข้อมูลขนาดใหญ่ไม่จำกัด",
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+              style: TextStyle(color: p.muted, fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 14),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accent,
+                backgroundColor: p.accent,
                 minimumSize: const Size(double.infinity, 48),
               ),
               icon: const Icon(Icons.folder_open_rounded, size: 19),
-              label: const Text("เลือกไฟล์ .json เพื่อกู้คืน", style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text("เลือกไฟล์ .json เพื่อกู้คืน", style: TextStyle(fontWeight: FontWeight.w800)),
               onPressed: _isBusy ? null : _importFromFile,
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.textPrimary,
-                side: const BorderSide(color: AppColors.border),
+                foregroundColor: p.text,
+                side: BorderSide(color: p.border, width: 1.5),
                 minimumSize: const Size(double.infinity, 46),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.save_alt_rounded, size: 18),
-              label: const Text("บันทึกไฟล์สำรอง (.json)"),
+              label: const Text("บันทึกไฟล์สำรอง (.json)", style: TextStyle(fontWeight: FontWeight.w700)),
               onPressed: _isBusy ? null : _exportToFile,
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: _copied ? AppColors.success : AppColors.textSecondary,
-                side: BorderSide(color: _copied ? AppColors.success : AppColors.border),
+                foregroundColor: _copied ? p.success : p.muted,
+                side: BorderSide(color: _copied ? p.success : p.border.withValues(alpha: 0.4)),
                 minimumSize: const Size(double.infinity, 44),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -333,17 +339,14 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
               onPressed: _isBusy ? null : _copyBackup,
             ),
             const SizedBox(height: 16),
-            const Divider(color: AppColors.border, height: 1),
+            Divider(color: p.border.withValues(alpha: 0.2), height: 1),
             const SizedBox(height: 12),
-            const Text(
-              "หรือวางข้อความ JSON ด้านล่าง:",
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
+            Text("หรือวางข้อความ JSON ด้านล่าง:", style: TextStyle(color: p.muted, fontSize: 12)),
             const SizedBox(height: 6),
             TextField(
               controller: _importController,
               maxLines: 2,
-              style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 12, color: p.text),
               decoration: const InputDecoration(
                 hintText: '{"version": 1, "comics": [...]}',
                 contentPadding: EdgeInsets.all(10),
@@ -355,11 +358,11 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
       actions: [
         TextButton(
           onPressed: () => Get.back(),
-          child: const Text("ปิด", style: TextStyle(color: AppColors.textSecondary)),
+          child: Text("ปิด", style: TextStyle(color: p.muted, fontWeight: FontWeight.w700)),
         ),
         TextButton(
           onPressed: _isBusy ? null : _importFromText,
-          child: const Text("กู้คืนจากข้อความ", style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700)),
+          child: Text("กู้คืนจากข้อความ", style: TextStyle(color: p.accent, fontWeight: FontWeight.w800)),
         ),
       ],
     );

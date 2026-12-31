@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../controllers/comic_controller.dart';
 import '../../theme/app_theme.dart';
@@ -7,56 +8,124 @@ import '../detail/detail_screen.dart';
 import '../widgets/add_comic_sheet.dart';
 import '../widgets/comic_dialogs.dart';
 
-class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
   final controller = Get.find<ComicController>();
+  bool _wishlistCopied = false;
+
+  Future<void> _copyWishlist() async {
+    final text = controller.buildMissingWishlistText();
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    setState(() => _wishlistCopied = true);
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _wishlistCopied = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final p = MangaPrintPalette.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        toolbarHeight: 64,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 4,
-              height: 20,
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(2),
+            Text(
+              "MANGA PRINT",
+              style: TextStyle(
+                color: p.muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
               ),
             ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                "MANGA COLLECTION",
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                  fontSize: 18,
+            Row(
+              children: [
+                Text(
+                  "KOMA",
+                  style: TextStyle(
+                    color: p.text,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.0,
+                    fontSize: 22,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: p.accent,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: p.border, width: 1),
+                  ),
+                  child: const Text(
+                    "コマ",
+                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: "สำรอง / กู้คืนข้อมูล",
-            icon: const Icon(Icons.backup_outlined, color: AppColors.textSecondary),
-            onPressed: () => showBackupRestoreDialog(context, controller),
+          Obx(() => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  onTap: controller.toggleTheme,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Tooltip(
+                    message: controller.isDarkMode.value ? "สลับเป็นโหมดสว่าง (Paper)" : "สลับเป็นโหมดมืด (Dark Ink)",
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: p.cardDecoration(radius: 12),
+                      child: Icon(
+                        controller.isDarkMode.value ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                        size: 20,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                ),
+              )),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: InkWell(
+              onTap: () => showBackupRestoreDialog(context, controller),
+              borderRadius: BorderRadius.circular(12),
+              child: Tooltip(
+                message: "สำรอง / กู้คืนข้อมูล",
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: p.cardDecoration(radius: 12),
+                  child: Icon(Icons.backup_outlined, size: 20, color: p.text),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showAddComicSheet(context),
-        backgroundColor: AppColors.accent,
+        backgroundColor: p.accent,
         foregroundColor: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: const Icon(Icons.add, size: 26),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.border, width: 1.5),
+        ),
+        child: const Icon(Icons.add_rounded, size: 28),
       ),
       body: Center(
         child: ConstrainedBox(
@@ -66,71 +135,75 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Statistics Dashboard Card
-                Obx(() => _buildStatisticsCard()),
-                const SizedBox(height: 28),
+                // 1. Statistics Dashboard Card
+                Obx(() => _buildStatisticsCard(p)),
+                const SizedBox(height: 18),
 
-                // Recently Read Header
+                // 2. WANTED Missing Volumes Card (only when there are missing volumes)
+                Obx(() {
+                  final incomplete = controller.incompleteComics;
+                  if (incomplete.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 22),
+                    child: _buildWantedCard(p, incomplete),
+                  );
+                }),
+
+                // 3. Recently Read Header
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         "RECENTLY READ",
                         style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
+                          color: p.muted,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.3,
                           fontSize: 12,
                         ),
                       ),
                     ),
                     Obx(() => Text(
                           "${controller.recentlyOpened.length} เรื่องล่าสุด",
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
+                          style: TextStyle(
+                            color: p.muted,
                             fontSize: 12,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         )),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // Recently Read List or Empty State
+                // 4. Recently Read List or Empty State
                 Obx(() {
                   if (controller.recentlyOpened.isEmpty) {
                     return Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 20),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.border),
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+                      decoration: p.cardDecoration(radius: 16),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceElevated,
-                              borderRadius: BorderRadius.circular(16),
+                              color: p.surface2,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: p.border, width: 1.2),
                             ),
-                            child: const Icon(Icons.auto_stories_outlined, size: 32, color: AppColors.textMuted),
+                            child: Icon(Icons.auto_stories_outlined, size: 30, color: p.muted),
                           ),
-                          const SizedBox(height: 14),
-                          const Text(
+                          const SizedBox(height: 12),
+                          Text(
                             "ยังไม่มีประวัติการอ่าน",
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
+                            style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 15),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             "แตะมังงะในคลังเพื่อเริ่มติดตามการสะสม",
-                            style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                            style: TextStyle(color: p.muted, fontSize: 13),
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -147,135 +220,130 @@ class HomeScreen extends StatelessWidget {
                       final comic = controller.recentlyOpened[index];
                       final total = comic.volumes.length;
                       final owned = comic.volumes.where((v) => v.isOwned).length;
+                      final missingCount = total - owned;
                       final progress = total == 0 ? 0.0 : owned / total;
                       final isComplete = total > 0 && owned == total;
 
-                      return Material(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () {
-                            controller.addToRecent(comic);
-                            Get.to(() => DetailScreen(comic: comic));
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Row(
-                              children: [
-                                // Concentric cover radius: outer 18 - padding 10 = 8..10
-                                Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: AppColors.imageOutline),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(9),
-                                    child: Hero(
-                                      tag: 'cover_${comic.id}',
-                                      child: comic.coverPath.isEmpty
-                                          ? Container(
-                                              width: 60,
-                                              height: 86,
-                                              color: AppColors.surfaceElevated,
-                                              child: const Icon(Icons.menu_book_rounded, color: AppColors.textMuted),
-                                            )
-                                          : Image.file(
-                                              File(comic.coverPath),
-                                              width: 60,
-                                              height: 86,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) => Container(
-                                                width: 60,
-                                                height: 86,
-                                                color: AppColors.surfaceElevated,
-                                                child: const Icon(Icons.broken_image, color: AppColors.textMuted, size: 22),
-                                              ),
+                      return GestureDetector(
+                        onTap: () {
+                          controller.addToRecent(comic);
+                          Get.to(() => DetailScreen(comic: comic));
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: p.cardDecoration(radius: 16),
+                          child: Row(
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: p.border, width: 1.5),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(8.5),
+                                  child: Hero(
+                                    tag: 'cover_${comic.id}',
+                                    child: comic.coverPath.isEmpty
+                                        ? Container(
+                                            width: 56,
+                                            height: 80,
+                                            color: p.surface2,
+                                            child: Icon(Icons.menu_book_rounded, color: p.muted),
+                                          )
+                                        : Image.file(
+                                            File(comic.coverPath),
+                                            width: 56,
+                                            height: 80,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) => Container(
+                                              width: 56,
+                                              height: 80,
+                                              color: p.surface2,
+                                              child: Icon(Icons.broken_image, color: p.muted, size: 22),
                                             ),
-                                    ),
+                                          ),
                                   ),
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        comic.title,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.textPrimary,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      comic.title,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: p.text,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            "สะสมแล้ว $owned จาก $total เล่ม",
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: isComplete ? p.success : p.accent,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                            ),
+                                          ),
                                         ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: (isComplete ? p.success : p.accent).withValues(alpha: 0.14),
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: Border.all(
+                                              color: (isComplete ? p.success : p.accent).withValues(alpha: 0.4),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            isComplete ? "ครบแล้ว" : "ขาด $missingCount",
+                                            style: TextStyle(
+                                              color: isComplete ? p.success : p.accent,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures: const [FontFeature.tabularFigures()],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: progress,
+                                        minHeight: 5,
+                                        backgroundColor: p.surface2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          isComplete ? p.success : p.accent,
+                                        ),
+                                      ),
+                                    ),
+                                    if (comic.note.isNotEmpty) ...[
+                                      const SizedBox(height: 5),
+                                      Text(
+                                        comic.note,
+                                        style: TextStyle(color: p.muted, fontSize: 12),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              "สะสมแล้ว $owned จาก $total เล่ม",
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                color: isComplete ? AppColors.success : AppColors.accent,
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w600,
-                                                fontFeatures: const [FontFeature.tabularFigures()],
-                                              ),
-                                            ),
-                                          ),
-                                          if (isComplete)
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: AppColors.success.withValues(alpha: 0.14),
-                                                borderRadius: BorderRadius.circular(6),
-                                              ),
-                                              child: const Text(
-                                                "ครบแล้ว",
-                                                style: TextStyle(
-                                                  color: AppColors.success,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(4),
-                                        child: LinearProgressIndicator(
-                                          value: progress,
-                                          minHeight: 4,
-                                          backgroundColor: AppColors.surfaceElevated,
-                                          valueColor: AlwaysStoppedAnimation<Color>(
-                                            isComplete ? AppColors.success : AppColors.accent,
-                                          ),
-                                        ),
-                                      ),
-                                      if (comic.note.isNotEmpty) ...[
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          comic.note,
-                                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
                                     ],
-                                  ),
+                                  ],
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(Icons.chevron_right_rounded, size: 20, color: p.muted),
+                            ],
                           ),
                         ),
                       );
@@ -290,7 +358,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatisticsCard() {
+  Widget _buildStatisticsCard(MangaPrintPalette p) {
     final totalComics = controller.totalComics;
     final totalOwned = controller.totalOwnedVolumes;
     final totalVols = controller.totalVolumes;
@@ -299,39 +367,22 @@ class HomeScreen extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF231115), Color(0xFF141418)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: p.cardDecoration(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.auto_graph_rounded, color: AppColors.accent, size: 18),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "COLLECTION STATS",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    color: p.muted,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -340,48 +391,46 @@ class HomeScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (isAllDone ? AppColors.success : AppColors.accent).withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: (isAllDone ? AppColors.success : AppColors.accent).withValues(alpha: 0.35),
-                  ),
+                  color: isAllDone ? p.success : p.accent,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: p.border, width: 1.2),
                 ),
                 child: Text(
                   "${pct.toStringAsFixed(1)}%",
-                  style: TextStyle(
-                    color: isAllDone ? AppColors.success : AppColors.accent,
-                    fontWeight: FontWeight.w800,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
                     fontSize: 12,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              color: p.surface2,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.border.withValues(alpha: p.isDark ? 0.8 : 0.2)),
             ),
             child: Row(
               children: [
-                Expanded(child: _buildStatItem("มังงะทั้งหมด", "$totalComics", "เรื่อง")),
-                Container(width: 1, height: 34, color: AppColors.border),
-                Expanded(child: _buildStatItem("สะสมแล้ว", "$totalOwned / $totalVols", "เล่ม")),
+                Expanded(child: _buildStatItem(p, "มังงะทั้งหมด", "$totalComics", "เรื่อง")),
+                Container(width: 1.2, height: 32, color: p.border.withValues(alpha: 0.25)),
+                Expanded(child: _buildStatItem(p, "สะสมแล้ว", "$totalOwned / $totalVols", "เล่ม")),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: totalVols == 0 ? 0.0 : (totalOwned / totalVols),
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              valueColor: AlwaysStoppedAnimation<Color>(isAllDone ? AppColors.success : AppColors.accent),
-              minHeight: 7,
+              backgroundColor: p.surface2,
+              valueColor: AlwaysStoppedAnimation<Color>(isAllDone ? p.success : p.accent),
+              minHeight: 8,
             ),
           ),
         ],
@@ -389,10 +438,108 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildStatItem(String label, String value, String unit) {
+  Widget _buildWantedCard(MangaPrintPalette p, List incomplete) {
+    final topList = incomplete.take(4).toList();
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: p.cardDecoration(
+        radius: 16,
+        color: p.wantedBg,
+        borderColor: p.wantedBorder,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "⚡ WANTED • ลิสต์ต้องซื้อ (${incomplete.length} เรื่อง)",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.wantedText,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: _copyWishlist,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: _wishlistCopied ? p.success : p.accent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: p.border, width: 1.2),
+                  ),
+                  child: Text(
+                    _wishlistCopied ? "คัดลอกแล้ว ✓" : "คัดลอกลิสต์",
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...topList.map((comic) {
+            final missing = comic.volumes.where((v) => !v.isOwned).map((v) => v.number).toList();
+            final preview = missing.length > 5
+                ? "${missing.take(5).join(', ')} (+${missing.length - 5})"
+                : missing.join(', ');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: InkWell(
+                onTap: () {
+                  controller.addToRecent(comic);
+                  Get.to(() => DetailScreen(comic: comic));
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: p.border.withValues(alpha: p.isDark ? 0.9 : 0.28)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          comic.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 12.5),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "เล่ม $preview",
+                        style: TextStyle(
+                          color: p.accent,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(MangaPrintPalette p, String label, String value, String unit) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+        Text(label, style: TextStyle(color: p.muted, fontSize: 11.5, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -403,15 +550,15 @@ class HomeScreen extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: p.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 4),
-              Text(unit, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              Text(unit, style: TextStyle(fontSize: 12, color: p.muted, fontWeight: FontWeight.w600)),
             ],
           ),
         ),

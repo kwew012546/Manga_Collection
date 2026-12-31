@@ -164,6 +164,24 @@ void main() {
       expect(controller.comicList.first.title, 'Chainsaw Man');
       expect(controller.comicList.first.volumes.length, 11);
     });
+
+    test('builds missing wishlist text sorted by fewest missing and toggles theme', () async {
+      final controller = Get.put(ComicController());
+      await controller.addComic('Sakamoto', 5, '', '');
+      await controller.addComic('Slime', 5, '', '');
+      controller.toggleVolumeOwned(controller.comicList[0], controller.comicList[0].volumes[1], false);
+      controller.toggleVolumeOwned(controller.comicList[0], controller.comicList[0].volumes[3], false);
+      controller.toggleVolumeOwned(controller.comicList[1], controller.comicList[1].volumes[2], false);
+
+      expect(controller.incompleteComics.first.title, 'Slime');
+      final wishlist = controller.buildMissingWishlistText();
+      expect(wishlist, contains('Slime: เล่ม 3'));
+      expect(wishlist, contains('Sakamoto: เล่ม 2, 4'));
+
+      expect(controller.isDarkMode.value, false);
+      controller.toggleTheme();
+      expect(controller.isDarkMode.value, true);
+    });
   });
 
   group('Widget Tests: Broken Images, Narrow Screen Overflow & Dialogs', () {

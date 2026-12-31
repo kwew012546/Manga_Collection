@@ -22,6 +22,7 @@ int parseVolumes(String input) {
 }
 
 void showAddComicSheet(BuildContext context) {
+  final p = MangaPrintPalette.of(context);
   final controller = Get.find<ComicController>();
   String name = "";
   String volInput = "";
@@ -32,7 +33,7 @@ void showAddComicSheet(BuildContext context) {
   Get.bottomSheet(
     isScrollControlled: true,
     Material(
-      color: AppColors.surface,
+      color: p.surface,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 24),
@@ -43,12 +44,12 @@ void showAddComicSheet(BuildContext context) {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: p.muted.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 "เพิ่มมังงะเข้าคลัง",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: p.text),
               ),
               const SizedBox(height: 16),
               GestureDetector(
@@ -64,27 +65,27 @@ void showAddComicSheet(BuildContext context) {
                       height: 144,
                       width: 102,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
+                        color: p.surface2,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.imageOutline),
+                        border: Border.all(color: p.border, width: 1.5),
                       ),
                       child: path.value.isEmpty
-                          ? const Column(
+                          ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.add_a_photo_outlined, color: AppColors.textSecondary, size: 26),
-                                SizedBox(height: 6),
-                                Text("เพิ่มปก", style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                                Icon(Icons.add_a_photo_outlined, color: p.muted, size: 26),
+                                const SizedBox(height: 6),
+                                Text("เพิ่มปก", style: TextStyle(color: p.muted, fontSize: 11, fontWeight: FontWeight.w700)),
                               ],
                             )
                           : ClipRRect(
-                              borderRadius: BorderRadius.circular(13),
+                              borderRadius: BorderRadius.circular(12.5),
                               child: Image.file(
                                 File(path.value),
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => const Icon(
+                                errorBuilder: (context, error, stackTrace) => Icon(
                                   Icons.broken_image,
-                                  color: AppColors.textMuted,
+                                  color: p.muted,
                                 ),
                               ),
                             ),
@@ -102,8 +103,8 @@ void showAddComicSheet(BuildContext context) {
               const SizedBox(height: 24),
               Obx(() => ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      disabledBackgroundColor: AppColors.surfaceElevated,
+                      backgroundColor: p.accent,
+                      disabledBackgroundColor: p.surface2,
                       minimumSize: const Size(double.infinity, 54),
                     ),
                     onPressed: isSubmitting.value
@@ -118,7 +119,7 @@ void showAddComicSheet(BuildContext context) {
                           },
                     child: Text(
                       isSubmitting.value ? "กำลังบันทึก..." : "ยืนยันเพิ่มเข้าคลังหนังสือ",
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   )),
             ],

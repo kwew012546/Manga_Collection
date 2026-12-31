@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.2.1+4
+version: 1.3.0+5
 
 environment:
   sdk: ^3.6.1
@@ -52,7 +52,7 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/images/logo.png" # พาธรูปที่คุณเตรียมไว้
-  adaptive_icon_background: "#000000" # สีพื้นหลังสำหรับ Android (แนะนำสีดำตามธีมแอป)
+  adaptive_icon_background: "#141414" # สีพื้นหลังสำหรับ Android (แนะนำสีดำตามธีมแอป)
   adaptive_icon_foreground: "assets/images/logo.png" # รูปโลโก้สำหรับ Android
 
 # For information on the generic Dart part of this file, see the
