@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:manga_library/models/comic_model.dart';
+import 'package:manga_library/services/update_service.dart';
 
 class ComicController extends GetxController {
   static const int maxVolumes = Comic.maxVolumes;
@@ -21,6 +22,12 @@ class ComicController extends GetxController {
 
   // Theme Mode (false = Warm Washi Paper Light, true = Deep Sumi Dark Ink)
   var isDarkMode = false.obs;
+
+  // GitHub Releases Update State
+  final availableUpdate = Rxn<UpdateInfo>();
+  final isCheckingUpdate = false.obs;
+  final updateBannerDismissed = false.obs;
+  bool _hasAutoCheckedUpdate = false;
 
   int _idSequence = 0;
 
@@ -87,6 +94,41 @@ class ComicController extends GetxController {
       debugPrint("Error saving theme mode: $e");
     }
     Get.changeThemeMode(isDarkMode.value ? ThemeMode.dark : ThemeMode.light);
+  }
+
+  /// Checks GitHub Releases for a newer APK. Safe to call offline (never throws).
+  Future<UpdateInfo> checkAppUpdate({bool auto = false}) async {
+    if (auto && _hasAutoCheckedUpdate) {
+      return availableUpdate.value ??
+          const UpdateInfo(
+            status: UpdateStatus.upToDate,
+            latestVersion: UpdateService.currentVersion,
+            downloadUrl: UpdateService.releasesPageUrl,
+          );
+    }
+    if (auto) _hasAutoCheckedUpdate = true;
+    if (isCheckingUpdate.value) {
+      return availableUpdate.value ??
+          const UpdateInfo(
+            status: UpdateStatus.upToDate,
+            latestVersion: UpdateService.currentVersion,
+            downloadUrl: UpdateService.releasesPageUrl,
+          );
+    }
+
+    isCheckingUpdate.value = true;
+    try {
+      final info = await UpdateService.checkForUpdate();
+      if (info.status == UpdateStatus.updateAvailable) {
+        availableUpdate.value = info;
+        updateBannerDismissed.value = false;
+      } else if (!auto) {
+        availableUpdate.value = null;
+      }
+      return info;
+    } finally {
+      isCheckingUpdate.value = false;
+    }
   }
 
   /// Incomplete comics sorted by fewest missing volumes first (great for WANTED card)

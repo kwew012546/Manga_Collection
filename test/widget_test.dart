@@ -7,6 +7,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:manga_library/controllers/comic_controller.dart';
 import 'package:manga_library/main.dart';
 import 'package:manga_library/models/comic_model.dart';
+import 'package:manga_library/services/update_service.dart';
 import 'package:manga_library/views/detail/detail_screen.dart';
 import 'package:manga_library/views/widgets/add_comic_sheet.dart';
 
@@ -184,6 +185,43 @@ void main() {
     });
   });
 
+  group('Unit Tests: UpdateService Semver & GitHub Release Parsing', () {
+    test('compares semver versions numerically including v-prefix and multi-digit minors', () {
+      expect(UpdateService.isNewerVersion('v1.5.0', '1.4.0'), true);
+      expect(UpdateService.isNewerVersion('v1.10.0', '1.9.0'), true);
+      expect(UpdateService.isNewerVersion('1.4.1+7', '1.4.0+6'), true);
+      expect(UpdateService.isNewerVersion('1.4.0', '1.4.0'), false);
+      expect(UpdateService.isNewerVersion('1.3.9', '1.4.0'), false);
+      expect(UpdateService.isNewerVersion('invalid', '1.4.0'), false);
+      expect(UpdateService.isNewerVersion('', '1.4.0'), false);
+    });
+
+    test('parses GitHub release JSON preferring APK asset and handles malformed JSON', () {
+      const releaseWithApk = '''
+      {
+        "tag_name": "v1.5.0",
+        "html_url": "https://github.com/kwew012546/Manga_Collection/releases/tag/v1.5.0",
+        "body": "New features",
+        "assets": [
+          {"name": "checksum.sha1", "browser_download_url": "https://example.com/a.sha1"},
+          {"name": "app-release.apk", "browser_download_url": "https://example.com/app-release.apk"}
+        ]
+      }
+      ''';
+
+      final info = UpdateService.parseReleaseJson(releaseWithApk, current: '1.4.0');
+      expect(info.status, UpdateStatus.updateAvailable);
+      expect(info.latestVersion, '1.5.0');
+      expect(info.downloadUrl, 'https://example.com/app-release.apk');
+
+      final upToDate = UpdateService.parseReleaseJson(releaseWithApk, current: '1.5.0');
+      expect(upToDate.status, UpdateStatus.upToDate);
+
+      final malformed = UpdateService.parseReleaseJson('{broken json');
+      expect(malformed.status, UpdateStatus.error);
+    });
+  });
+
   group('Widget Tests: Broken Images, Narrow Screen Overflow & Dialogs', () {
     testWidgets('renders broken v1 image paths without overflow on Home, Library, and Detail', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -280,6 +318,39 @@ void main() {
 
       expect(comic.volumes.length, 10);
       expect(find.text('สะสมแล้ว 10 จาก 10 เล่ม'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('HomeScreen displays dismissible Update Banner & toggles Dark Ink mode cleanly on 360px', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final controller = Get.put(ComicController());
+      controller.availableUpdate.value = const UpdateInfo(
+        status: UpdateStatus.updateAvailable,
+        latestVersion: '1.5.0',
+        downloadUrl: 'https://example.com/app-release.apk',
+      );
+
+      await tester.pumpWidget(const MangaPlusApp());
+      await tester.pumpAndSettle();
+
+      // Update banner is visible with 0 overflow
+      expect(find.text('มีเวอร์ชันใหม่ v1.5.0 พร้อมให้อัปเดต'), findsOneWidget);
+      expect(find.text('อัปเดตเลย'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Dismiss update banner
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('มีเวอร์ชันใหม่ v1.5.0 พร้อมให้อัปเดต'), findsNothing);
+
+      // Toggle Light Paper -> Dark Ink mode cleanly
+      await tester.tap(find.byIcon(Icons.dark_mode_rounded));
+      await tester.pumpAndSettle();
+      expect(controller.isDarkMode.value, true);
+      expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../controllers/comic_controller.dart';
+import '../../models/comic_model.dart';
+import '../../services/update_service.dart';
 import '../../theme/app_theme.dart';
 import '../detail/detail_screen.dart';
 import '../widgets/add_comic_sheet.dart';
@@ -18,6 +21,16 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final controller = Get.find<ComicController>();
   bool _wishlistCopied = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.checkAppUpdate(auto: true);
+      });
+    }
+  }
 
   Future<void> _copyWishlist() async {
     final text = controller.buildMissingWishlistText();
@@ -135,6 +148,69 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 0. Quiet Update Available Banner (only shown when a newer GitHub Release exists)
+                Obx(() {
+                  final update = controller.availableUpdate.value;
+                  if (update == null ||
+                      update.status != UpdateStatus.updateAvailable ||
+                      controller.updateBannerDismissed.value) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: p.cardDecoration(
+                        radius: 14,
+                        color: p.success.withValues(alpha: p.isDark ? 0.18 : 0.12),
+                        borderColor: p.success,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.system_update_rounded, color: p.success, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              "มีเวอร์ชันใหม่ v${update.latestVersion} พร้อมให้อัปเดต",
+                              style: TextStyle(
+                                color: p.text,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => openExternalUrl(update.downloadUrl),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: p.success,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                "อัปเดตเลย",
+                                style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            onTap: () => controller.updateBannerDismissed.value = true,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(Icons.close_rounded, size: 16, color: p.muted),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+
                 // 1. Statistics Dashboard Card
                 Obx(() => _buildStatisticsCard(p)),
                 const SizedBox(height: 18),
@@ -438,7 +514,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildWantedCard(MangaPrintPalette p, List incomplete) {
+  Widget _buildWantedCard(MangaPrintPalette p, List<Comic> incomplete) {
     final topList = incomplete.take(4).toList();
     return Container(
       width: double.infinity,

@@ -33,7 +33,7 @@ class MangaPlusApp extends StatelessWidget {
 class MainNavigation extends StatelessWidget {
   MainNavigation({super.key});
 
-  final List<Widget> pages = [HomeScreen(), const LibraryScreen()];
+  final List<Widget> pages = const [HomeScreen(), LibraryScreen()];
   final currentIndex = 0.obs;
 
   @override

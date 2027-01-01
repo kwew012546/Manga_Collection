@@ -3,9 +3,22 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../controllers/comic_controller.dart';
 import '../../models/comic_model.dart';
+import '../../services/update_service.dart';
 import '../../theme/app_theme.dart';
+
+Future<bool> openExternalUrl(String url) async {
+  try {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return false;
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint("Error opening url: $e");
+    return false;
+  }
+}
 
 /// Shared confirmation dialog for deleting a comic
 void confirmDeleteComicDialog(
@@ -145,6 +158,7 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
   bool _copied = false;
   String _statusMessage = "";
   bool _isError = false;
+  UpdateInfo? _updateResult;
 
   @override
   void dispose() {
@@ -226,6 +240,31 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
       _copied = true;
       _isError = false;
       _statusMessage = "คัดลอกข้อมูล ${widget.controller.totalComics} เรื่องแล้ว (ข้อมูลขนาดใหญ่แนะนำบันทึกเป็นไฟล์ .json)";
+    });
+  }
+
+  Future<void> _checkUpdateManually() async {
+    if (_isBusy) return;
+    setState(() {
+      _isBusy = true;
+      _isError = false;
+      _statusMessage = "กำลังเช็กเวอร์ชันใหม่จาก GitHub...";
+    });
+    final info = await widget.controller.checkAppUpdate(auto: false);
+    if (!mounted) return;
+    setState(() {
+      _isBusy = false;
+      _updateResult = info;
+      if (info.status == UpdateStatus.updateAvailable) {
+        _isError = false;
+        _statusMessage = "พบเวอร์ชันใหม่ v${info.latestVersion}! กดปุ่ม \"ดาวน์โหลดอัปเดต\" ด้านล่างเพื่ออัปเดตทับได้เลย";
+      } else if (info.status == UpdateStatus.upToDate) {
+        _isError = false;
+        _statusMessage = "คุณใช้เวอร์ชันล่าสุดแล้ว (v${UpdateService.currentVersion}) ✓";
+      } else {
+        _isError = true;
+        _statusMessage = info.errorMessage;
+      }
     });
   }
 
@@ -352,6 +391,44 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
                 contentPadding: EdgeInsets.all(10),
               ),
             ),
+            const SizedBox(height: 16),
+            Divider(color: p.border.withValues(alpha: 0.2), height: 1),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "KOMA v${UpdateService.currentVersion}",
+                    style: TextStyle(
+                      color: p.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _isBusy ? null : _checkUpdateManually,
+                  icon: Icon(Icons.system_update_outlined, size: 16, color: p.accent),
+                  label: Text("เช็กอัปเดต", style: TextStyle(color: p.accent, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ),
+              ],
+            ),
+            if (_updateResult?.status == UpdateStatus.updateAvailable) ...[
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: p.success,
+                  minimumSize: const Size(double.infinity, 44),
+                ),
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: Text(
+                  "ดาวน์โหลดอัปเดต v${_updateResult!.latestVersion}",
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                onPressed: () => openExternalUrl(_updateResult!.downloadUrl),
+              ),
+            ],
           ],
         ),
       ),
